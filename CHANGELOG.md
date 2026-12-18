@@ -2,6 +2,19 @@
 
 版本规则见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#版本号约定)：新功能升 minor，修复升 patch，不兼容改动升 major；Git tag 用 `v<版本>`，与 GitHub Release 同名。每次更新写清日期、改动、接口影响、测试结果。
 
+## v1.1.1 — 2026-12-18
+
+### 改动
+- 删除没人用的下载管理台：删 `ui/dl2ui/`（SoybeanAdmin 静态构建）、`ui/dl2ui.py`、`ui/下载面板.cmd`。
+- `core/dl2d.py` 删除 `UI_DIR` 与 `/`、`/ui`、`/ui/`、`/ui/config.js`、`/favicon.svg`、`/assets/*` 静态页面路由及 `_send_raw`；`ui/dl2tray.py` 删除未使用的 `_open_details`/details 动作和 `subprocess` 导入。
+- README、`docs/ARCHITECTURE.md`、`docs/INTERFACES.md`、`docs/TESTS.md` 同步去掉管理台描述；`VERSION` 与 `__version__` = `1.1.1`。
+
+### 接口影响
+- 删除 `dl2d` 的静态页面路由与 `dl2ui` 启动入口；JSON API、CLI、托盘、Edge 扩展接口不变。`GET /` 现在返回 404。
+
+### 测试
+- 删除/改路由后重跑全部 7 个测试文件，全 PASS（见 docs/TESTS.md）。
+
 ## v1.1.0 — 2026-12-18
 
 ### 改动

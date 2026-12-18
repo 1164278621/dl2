@@ -1,4 +1,4 @@
-# dl2 接口说明（v1.1.0）
+# dl2 接口说明（v1.1.1）
 
 本文件写清楚本项目对外暴露的入口、参数、HTTP API、状态文件和扩展接口，方便脚本调用和后续版本兼容。代码里若与本文冲突，以 `core/dl2.py` / `core/dl2d.py` 为准并升级版本号修正本文。
 
@@ -54,7 +54,7 @@ python core\dl2.py <url> [outdir] [filename] [options]
 
 退出码：`0` 成功/已存在跳过；`1` 下载或参数失败；`2` 大小或哈希不对（同命令可续传，错误文件不会留正式名）。
 
-### 1.3 引擎状态文件（给托盘/管理台看）
+### 1.3 引擎状态文件（给托盘看）
 
 每个直跑或 daemon 子进程的 `STATUS["file"]` 指向 `core\tmp\dl2-status\<pid>.json`，每次 UI 刷新用原子 `os.replace` 写：
 
@@ -87,7 +87,6 @@ python core\dl2.py <url> [outdir] [filename] [options]
 - `python core\dl2d.py [--port=8765] [--no-tray] [--max-parallel=2] [--show] [--quit] [--status]`
   - 无参：前台起本地 HTTP + 托盘；`--no-tray`：只起接口（无桌面/测试）；`--status` 打印 status JSON；`--show` 让已运行实例弹出面板；`--quit` 无活动任务时请求退出（有任务返回 409，不杀下载）。
 - `python core\dl2setup.py [--startup]`：生成随机 daemon token、`ui\dl2ext\config.js`（`self.DL2_CONFIG = {"api":"http://127.0.0.1:8765","token":"..."}`）和扩展图标；`--startup` 写当前用户 Startup 快捷方式到 `pythonw core\dl2d.py`。
-- `python ui\dl2ui.py`：确保 daemon 在跑后用 Edge `--app` 打开本地管理台；`ui\下载面板.cmd` 是同等双击入口。
 - `ui\dl2tray.py` 由 `dl2d --no-tray` 以外的模式启动，不单独作为公共 CLI。
 
 ## 2. 本地 HTTP API（dl2d）
@@ -109,9 +108,6 @@ python core\dl2.py <url> [outdir] [filename] [options]
 | POST | `/api/reveal` | 是 | `{"id":"<task id>"}` | `200 {"ok":true}` 在资源管理器定位文件/目录 |
 | POST | `/api/open-file` | 是 | `{"id":"<task id>"}` | `200 {"ok":true}` 打开产物；不存在返回404 |
 | POST | `/api/shutdown` | 是 | `{}` | 无活动任务时 `200 {"ok":true}`；有 queued/running 返回 `409` |
-| GET | `/` `/ui` `/ui/` | 否 | — | 管理台 index.html（从 `ui\dl2ui` 读） |
-| GET | `/ui/config.js` | 否（同源） | — | `window.DL2_TOKEN = "...";`（运行时注入，不落仓库） |
-| GET | `/assets/*` `/favicon.svg` | 否 | — | 静态资源（路径穿越防护用 `.resolve()+relative_to`） |
 
 `/api/action` 实际动作：
 
@@ -160,8 +156,8 @@ ui\dl2ext\config.js        扩展配置：{api, token}（生成，本机，忽�
 ## 4. 扩展/托盘接口
 
 - **Edge 扩展**（MV3，`ui\dl2ext\manifest.json`）：`chrome.downloads.onCreated` 接管默认下载（先取消原生项、HEAD 取 Content-Disposition，把 url + Cookie/Referer/UA/engine_args POST `/api/download`）；popup 轮询 `/api/status` 并调 `/api/action`、`/api/show`；工具栏菜单「用 dl2 下载此链接」；`webRequest` 被动嗅探视频请求 → `POST /api/video`。扩展配置是全局 `self.DL2_CONFIG = {api, token}`，由 `dl2setup.py` 写 `config.js`（不要提交）。在 `edge://extensions` 以「加载解压缩的扩展」安装，固定到工具栏。
-- **托盘**：`dl2tray.py` 的 `run_tray(manager, token, port)`；图标状态包括 idle/running/queued/paused/failed/done；左键点击按 `manager` 快照画 Tk 浮窗（不随下载自动弹），右键菜单打开管理台/退出。`dl2tray_render.py:render_tray_image(task, ...)` 是纯 Pillow 离屏渲染（测试入口 `tests/test_tray_apple.py`）。
-- **管理台**：由 dl2d 同端口 `/` 提供；API 同第2节；改前端需要源码/构建工具，本仓库只收录构建后的静态资源。`dl2ui.py` 仅负责起 daemon/打开应用窗。
+- **托盘**：`dl2tray.py` 的 `run_tray(manager, token, port)`；图标状态包括 idle/running/queued/paused/failed/done；左键点击按 `manager` 快照画 Tk 浮窗（不随下载自动弹），右键菜单只有打开下载进度/退出。`dl2tray_render.py:render_tray_image(task, ...)` 是纯 Pillow 离屏渲染（测试入口 `tests/test_tray_apple.py`）。
+- **管理台已删除**：`dl2d` 不再提供 `/`、`/ui`、`/ui/config.js`、`/favicon.svg`、`/assets/*` 静态页面；只保留第2节本地 HTTP API。
 
 ## 5. 版本兼容规则
 

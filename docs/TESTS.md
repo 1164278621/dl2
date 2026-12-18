@@ -1,4 +1,4 @@
-# 测试记录（v1.1.0：目录拆成 core/ 与 ui/ 后重跑全部 7 个文件）
+# 测试记录（v1.1.1：删除下载管理台后重跑全部 7 个文件）
 
 测试日期：2026-12-18（Asia/Shanghai）  
 环境：Windows / Python 3（本机 Python 解释器）  
@@ -34,7 +34,7 @@ python tests\test_tray_apple.py
 
 - **Edge 真实默认下载接管**：之前在工作区实测过需要 Cookie 的链接被扩展接管、dl2 下完 SHA256 一致；需真实 Edge 用户配置和 `config.js`，本次未重跑。
 - **视频模式/HLS 视频嗅探**：之前工作区有 `test_video_auth.py`/`test_video_sniff.mjs` 的验证，需要 `yt-dlp`、`ffmpeg`、本地 fixture 和无头 Edge；独立仓库不随附这些二进制/fixture，本次未重跑。
-- **真实下载管理台（SoybeanAdmin）页面截图**、**真实托盘反复暂停/继续**：前一轮工作区已做，本次只跑了 `test_tray_apple.py` 的渲染与命中区单元验证。
+- **真实托盘反复暂停/继续**：前一轮工作区已做，本次只跑了 `test_tray_apple.py` 的渲染与命中区单元验证。下载管理台已删除，不再验证/保留。
 - **跨机/其他 Windows 版本**：未测；代码默认用户 Downloads，托盘/扩展只在 Windows 桌面环境验证。
 
 ## 复现测试的小提示

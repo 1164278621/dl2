@@ -1,19 +1,18 @@
 # dl2 设计与想法
 
-版本：v1.1.0（2026-12-18）
+版本：v1.1.1（2026-12-18）
 
 ## 一句话
 
-`dl2.py` 是能独立运行的纯标准库下载引擎；`dl2d.py` 负责把它变成日常可用的本地下载服务；`dl2ext`、`dl2tray`、`dl2ui` 只是三种入口，共用同一个本地队列。核心目标是**替代 IDM 的日常入口体验**（浏览器接管、队列、托盘、暂停续传），同时把调度做得比固定均分更聪明。
+`dl2.py` 是能独立运行的纯标准库下载引擎；`dl2d.py` 负责把它变成日常可用的本地下载服务；`dl2ext`、`dl2tray` 是两种入口，共用同一个本地队列。核心目标是**替代 IDM 的日常入口体验**（浏览器接管、队列、托盘、暂停续传），同时把调度做得比固定均分更聪明。
 
 ## 分层
 
-仓库按目录分成两半：**`core/`** 是引擎 + daemon + CLI，不依赖 UI 也能下载；**`ui/`** 是管理台、Edge 扩展和托盘，只通过本地 API/启动 daemon 与核心配合。`tests/`、`docs/` 留在根目录。
+仓库按目录分成两半：**`core/`** 是引擎 + daemon + CLI，不依赖 UI 也能下载；**`ui/`** 是 Edge 扩展和托盘，只通过本地 API/启动 daemon 与核心配合。`tests/`、`docs/` 留在根目录。
 
 ```text
 浏览器(Edge MV3 dl2ext) ─┐
 命令行(core\dl2.cmd → dl2send.py) ─┼─ HTTP 127.0.0.1:8765 (X-DL2-Token)
-管理台(ui\dl2ui，GET /) ─────────┘            │
                                                ▼
                                          dl2d.py 队列
                               内存队列 + core\tmp\dl2d\tasks.json
@@ -29,9 +28,9 @@
 ```
 
 - 引擎不依赖守护进程；直接 `python core\dl2.py` 也能下。`dl2send.py`/`dl2.cmd` 优先入队，助手不在/选项未接队列时直接调引擎兜底。
-- `dl2d` 只监听 `127.0.0.1`。令牌存在 `core\tmp\dl2d\token.txt`（首次自动生成随机值），写 API 必须带 `X-DL2-Token`。管理台由 daemon 注入 `window.DL2_TOKEN = ...` 的 `/ui/config.js`，不把令牌写进仓库。
+- `dl2d` 只监听 `127.0.0.1`。令牌存在 `core\tmp\dl2d\token.txt`（首次自动生成随机值），写 API 必须带 `X-DL2-Token`。本机管理台已删除（`dl2d` 不再提供 `/`、`/ui`、`/ui/config.js`、`/assets/*`），只保留 HTTP API 给托盘/扩展/脚本用。
 - `dl2ext` 的 `config.js` 也是本机随机 token，`.gitignore` 排除；`dl2setup.py` 生成。
-- 暂存、令牌、任务账本都在被忽略的 `core\tmp\` 下；`ui\dl2ui` 只有静态产物，运行时不需要 Node。
+- 暂存、令牌、任务账本都在被忽略的 `core\tmp\` 下。
 
 ## 调度：读了三家之后的取舍
 
@@ -76,12 +75,11 @@
 
 `/api/status` 返回的每条任务含 `id, kind, url, name, dir, dest, state, total, done, speed, conns, conns_total, sources, ranges, done_ranges, exit_code, error, files, sha256, duplicate_of, warning, pct, exists, eta`。`ranges` 是各活跃连接的 `[pos, end]`，`done_ranges` 是已完成/已写盘的字节区间（已合并）；托盘/扩展按它们画真实分段进度和红线。每条连接的速度后端已在 `active` 里采样供调度，但还未加入 `ranges`/任务对外字段（按约定排最后）。
 
-## 浏览器扩展/托盘/管理台
+## 浏览器扩展/托盘
 
 - 扩展后台 `chrome.downloads.onCreated` 立即取消浏览器原生下载，取下载 URL 与当前页 Cookie/Referer/UA（含 HEAD 取 Content-Disposition 文件名），POST `/api/download`；后台不在时不拦截，`blob/data` 留给浏览器。扩展每 ~20s 用 `X-DL2-Client: dl2-extension` 心跳 `/api/status`，daemon 据此给出 `browser_connected`。
 - 视频嗅探用 `webRequest` 被动观察 main_frame/headers，只收 HLS/DASH/常见视频后缀及对应 MIME，每标签最多 20 条，存 `chrome.storage.session`；点“交给 dl2” POST `/api/video`，由引擎 `--video` 调 yt-dlp（自动加 `--add-header` 带 Cookie/Referer，`--video-stage` 每任务目录支持重试续传，`--result-file` 回传产物），ffmpeg 合并；暂停/取消杀进程树并清分片。
 - `dl2tray.py` 用 pystray 托盘图标 + Tk 浮窗；只在点击图标时显示，不自动弹窗（用户明确说自动弹像广告）。渲染在 `dl2tray_render.py`（Pillow 离屏），旧 Win11 绘制已删除。`dl2round.py` 只处理 Edge 弹窗原生窗口圆角。
-- `dl2ui/` 是 SoybeanAdmin/Vue 3/Naive UI 的静态构建，`dl2d` 的 `/`、`/ui/config.js`、`/assets/*` 直接提供；改 UI 源码才需要 Node，日常使用不需要。
 
 ## 版本号约定
 
@@ -93,4 +91,4 @@
 - 真实高并发服务器限流、封 IP 风控只按 418/429/503 与错误数应对，不保证所有站点友善；默认上限 16，不建议随手改高。
 - 自动升档需要至少几秒测速窗口才决定；几秒内就下完的小文件不会升档，也不需要。
 - 多源自动升档、按站点持久上限、每条连接速度 UI、代理自动切换等未做。
-- 托盘/扩展/管理台是 Windows 桌面环境；非 Windows 只能直接跑 `dl2.py` 核心。
+- 托盘/扩展是 Windows 桌面环境；非 Windows 只能直接跑 `dl2.py` 核心。

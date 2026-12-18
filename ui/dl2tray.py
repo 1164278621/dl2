@@ -9,7 +9,6 @@ from ctypes import wintypes
 import os
 from pathlib import Path
 import queue
-import subprocess
 import sys
 import threading
 import time
@@ -121,25 +120,6 @@ def _task_icon(active, pct, state):
     return img.resize((32, 32), Image.Resampling.LANCZOS)
 
 
-def _open_details(port=8765):
-    """打开本机管理台：SoybeanAdmin 模板界面，由 dl2d 同源提供。"""
-    import webbrowser
-    url = f"http://127.0.0.1:{port}/"
-    candidates = []
-    for env in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
-        base = os.environ.get(env)
-        if base:
-            candidates.append(Path(base) / "Microsoft" / "Edge" / "Application" / "msedge.exe")
-    try:
-        for exe in candidates:
-            if exe.is_file():
-                subprocess.Popen([str(exe), f"--app={url}", "--window-size=1440,980"])
-                return
-        webbrowser.open(url)
-    except Exception:
-        pass
-
-
 class TrayUI:
     W = 356
 
@@ -206,9 +186,7 @@ class TrayUI:
     def _click(self, event):
         for name, (x0, y0, x1, y1) in self.hit.items():
             if x0 <= event.x <= x1 and y0 <= event.y <= y1:
-                if name == "details":
-                    _open_details(self.port)
-                elif name == "close":
+                if name == "close":
                     self.hide()
                 elif isinstance(name, tuple):
                     if name[0] == "open_dir":
@@ -391,8 +369,6 @@ class TrayUI:
                     break
                 if cmd == "toggle":
                     self.hide() if self.visible else self.show()
-                elif cmd == "details":
-                    _open_details(self.port)
                 elif cmd == "quit":
                     if self.manager.request_exit():
                         self._finish()
