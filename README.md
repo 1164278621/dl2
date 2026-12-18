@@ -2,9 +2,9 @@
 
 一个面向 Windows 的日常下载器：多连接分段 HTTP(S) 下载引擎 + 本地队列守护进程 + Edge 接管扩展 + 右下角托盘面板 + 本地下载管理台。
 
-- 版本：**v1.0.1**（2026-12-18 从 [dsh-tools](https://github.com/1164278621/dsh-tools) 独立出来）
+- 版本：**v1.1.0**（2026-12-18 从 [dsh-tools](https://github.com/1164278621/dsh-tools) 独立出来）
 - 更新规则：每次合并一个编号版本；新功能升 minor，修复/小改升 patch，破坏性改动升 major。见 [CHANGELOG.md](CHANGELOG.md)。
-- 平台：Windows 10/11 为主；`tools/dl2.py` 核心引擎只依赖 Python 3 标准库。
+- 平台：Windows 10/11 为主；`core/dl2.py` 核心引擎只依赖 Python 3 标准库。
 
 ## 文档
 
@@ -17,9 +17,9 @@
 
 - 多连接分段下载：默认 8 条连接起步、上限 16（最多 32）；根据实测速度自动尝试 8→12→16，没提速退回；HTTP 418/429/503 自动减半连接并冷却。
 - Range 分段、断点续传、自动找同目录校验和、SHA-256 校验、假死止损、多源拼接、GitHub 镜像自动选择。
-- 通过 `tools/dl2.cmd` 入队，右下角托盘显示任务/真实分段进度/每条连接的位置线；可暂停、继续、取消、失败重试、保留/删除重复文件、打开文件/目录。
+- 通过 `core/dl2.cmd` 入队，右下角托盘显示任务/真实分段进度/每条连接的位置线；可暂停、继续、取消、失败重试、保留/删除重复文件、打开文件/目录。
 - Edge Manifest V3 扩展：接管浏览器默认下载，带 Cookie/Referer/UA 交给本地下载器；工具栏弹窗看任务；被动视频嗅探（HLS/DASH/直链视频）交给 `yt-dlp`+`ffmpeg`。
-- 本地下载管理台（`tools/dl2ui`，Vue/Naive UI 的静态构建产物），由 `dl2d` 同端口 `/` 提供。
+- 本地下载管理台（`ui/dl2ui`，Vue/Naive UI 的静态构建产物），由 `dl2d` 同端口 `/` 提供。
 
 ## 快速开始
 
@@ -28,42 +28,45 @@ git clone https://github.com/1164278621/dl2.git
 cd dl2
 
 # 只用命令行引擎（纯标准库）
-python tools\dl2.py https://example.com/file.zip . file.zip
+python core\dl2.py https://example.com/file.zip . file.zip
 
 # 日常使用：托盘 + 队列 + 管理台
 python -m pip install Pillow pystray
-python tools\dl2setup.py --startup
-python tools\dl2d.py           # 开发时前台跑；正式用 tools\dl2助手.cmd
+python core\dl2setup.py --startup
+python core\dl2d.py           # 开发时前台跑；正式用 core\dl2助手.cmd
 
 # 通过队列下载（助手没开时会明确提示并直连引擎兜底）
-tools\dl2.cmd https://example.com/file.zip D:\Downloads
+core\dl2.cmd https://example.com/file.zip D:\Downloads
 ```
 
-Edge 接管：打开 `edge://extensions` → 打开「开发人员模式」→「加载解压缩的扩展」→ 选 `tools\dl2ext`（先跑过 `dl2setup.py` 生成 `config.js`，该文件含本机随机 token，已被 `.gitignore` 排除）。在扩展菜单里固定「dl2 下载助手」。
+Edge 接管：打开 `edge://extensions` → 打开「开发人员模式」→「加载解压缩的扩展」→ 选 `ui\dl2ext`（先跑过 `dl2setup.py` 生成 `config.js`，该文件含本机随机 token，已被 `.gitignore` 排除）。在扩展菜单里固定「dl2 下载助手」。
 
-管理台：`tools\下载面板.cmd`，或浏览器打开 `http://127.0.0.1:8765/`（若是助手启动会自动带 token）。托盘只在点击图标时弹出，不会随下载自动弹窗。
+管理台：`ui\下载面板.cmd`，或浏览器打开 `http://127.0.0.1:8765/`（若是助手启动会自动带 token）。托盘只在点击图标时弹出，不会随下载自动弹窗。
 
-视频下载需要自备 `tools\bin\yt-dlp.exe` 和 `tools\ffmpeg\`（`.gitignore` 已排除二进制，不随仓库分发）：
+视频下载需要自备 `core\bin\yt-dlp.exe` 和 `core\ffmpeg\`（`.gitignore` 已排除二进制，不随仓库分发）：
 ```powershell
-tools\dl2.cmd "https://example.com/master.m3u8" D:\Downloads --video
+core\dl2.cmd "https://example.com/master.m3u8" D:\Downloads --video
 ```
 
 ## 仓库结构
 
 ```text
-tools/
+core/
   dl2.py              核心下载引擎（CLI）
   dl2d.py             本地守护进程/队列/HTTP API，默认 127.0.0.1:8765
   dl2send.py          CLI 入队客户端
   dl2.cmd             命令行入口（入队）
   dl2助手.cmd         启动守护进程（无黑框）
   dl2setup.py         生成随机 token/config.js/图标，可选开机启动
+  tmp/                运行数据（token、任务账本、状态 JSON、下载记录；忽略提交）
+ui/
   dl2tray.py          托盘图标 + Tk 浮窗控制
   dl2tray_render.py   Apple 风浮窗的 Pillow 离屏渲染
   dl2ui.py            启动/聚焦管理台
   dl2ui/              管理台静态构建产物
   dl2ext/             Edge MV3 扩展
   dl2round.py         浮动弹窗圆角辅助
+  下载面板.cmd        启动管理台
 tests/                本地回归测试（Python 3）
 docs/                 接口、设计、测试记录
 ```

@@ -1,27 +1,27 @@
-# dl2 接口说明（v1.0.1）
+# dl2 接口说明（v1.1.0）
 
-本文件写清楚本项目对外暴露的入口、参数、HTTP API、状态文件和扩展接口，方便脚本调用和后续版本兼容。代码里若与本文冲突，以 `tools/dl2.py` / `tools/dl2d.py` 为准并升级版本号修正本文。
+本文件写清楚本项目对外暴露的入口、参数、HTTP API、状态文件和扩展接口，方便脚本调用和后续版本兼容。代码里若与本文冲突，以 `core/dl2.py` / `core/dl2d.py` 为准并升级版本号修正本文。
 
 ## 1. 命令行入口
 
-### 1.1 日常入口 `tools\dl2.cmd` / `python tools\dl2send.py`
+### 1.1 日常入口 `core\dl2.cmd` / `python core\dl2send.py`
 
 ```bat
-tools\dl2.cmd <url> [outdir] [filename] [--conns=8] [--max-conns=16] [--seg=2] ...
+core\dl2.cmd <url> [outdir] [filename] [--conns=8] [--max-conns=16] [--seg=2] ...
 ```
 
 - 作用：解析位置参数和 `--key=value` 选项，POST 给本地 `dl2d` 的 `/api/download`（或 `/api/video`），随后轮询 `/api/status`、在终端打印进度，任务结束返回。
 - 默认 `DL2D_PORT=8765`；可用环境变量 `DL2D_PORT`、`DL2D_TOKEN` 覆盖；否则读/生成本地 token 文件。
 - 返回码：`0` 任务成功（done/duplicate → 保留），`1` 失败/取消/入队失败/助手失联。
-- **直连兜底**：`--probe`、`--list`、`--help` 等只读选项，或包含尚未接入队列白名单的参数（如 `--overwrite`），或助手没启动/令牌不匹配时，转调 `python tools\dl2.py` 同参数直接执行，这时托盘不显示该任务（终端会打印提示）。
+- **直连兜底**：`--probe`、`--list`、`--help` 等只读选项，或包含尚未接入队列白名单的参数（如 `--overwrite`），或助手没启动/令牌不匹配时，转调 `python core\dl2.py` 同参数直接执行，这时托盘不显示该任务（终端会打印提示）。
 - 可入队的普通下载参数白名单：`--conns --max-conns --seg --stall --retries --read --sha256 --cleanup-days --no-resume --no-checksum --direct --mirror --source`。
 - 可入队的视频参数：`--video --fmt --audio --playlist`。
 - 请求头参数 `--header="Name: value"`（可重复）/ `--headers-file=headers.json` 由客户端收集进 `headers` 对象，写临时 JSON，任务账本只存临时路径，不存 Cookie 明文。
 
-### 1.2 引擎直接入口 `tools\dl2.py`
+### 1.2 引擎直接入口 `core\dl2.py`
 
 ```bat
-python tools\dl2.py <url> [outdir] [filename] [options]
+python core\dl2.py <url> [outdir] [filename] [options]
 ```
 
 不传 `outdir` 时默认用户 Downloads 目录；不传 `filename` 时从 URL 猜并做 `safe_name` 清洗。**选项必须写 `--key=value` 形式**（代码按单个 argv 切 `=`，空格分隔的值不会被识别）。
@@ -44,7 +44,7 @@ python tools\dl2.py <url> [outdir] [filename] [options]
 | `--headers-file=FILE` | 无 | JSON 对象文件的请求头，例 `{"Cookie":"sid=abc","Referer":"https://..."}` |
 | `--cleanup-days=N` | 7 | 清理输出目录中超过 N 天的旧 `.part/.dl2state` 残留（检查同前缀） |
 | `--probe` | 关 | 只探测，打印 JSON（size/ranges/final/etag 等），不下载 |
-| `--video` | 关 | 走 yt-dlp 视频模式（HLS/DASH/直链），需要 `tools\bin\yt-dlp.exe` 和 `tools\ffmpeg\` |
+| `--video` | 关 | 走 yt-dlp 视频模式（HLS/DASH/直链），需要 `core\bin\yt-dlp.exe` 和 `core\ffmpeg\` |
 | `--fmt=FMT` | 无 | 透传 yt-dlp `-f` |
 | `--audio` | 关 | 只提取音频（m4a） |
 | `--playlist` | 关 | 允许下载整个播放列表/合集（默认 `--no-playlist`） |
@@ -56,7 +56,7 @@ python tools\dl2.py <url> [outdir] [filename] [options]
 
 ### 1.3 引擎状态文件（给托盘/管理台看）
 
-每个直跑或 daemon 子进程的 `STATUS["file"]` 指向 `tools\tmp\dl2-status\<pid>.json`，每次 UI 刷新用原子 `os.replace` 写：
+每个直跑或 daemon 子进程的 `STATUS["file"]` 指向 `core\tmp\dl2-status\<pid>.json`，每次 UI 刷新用原子 `os.replace` 写：
 
 ```json
 {
@@ -84,16 +84,16 @@ python tools\dl2.py <url> [outdir] [filename] [options]
 
 ### 1.4 其他 CLI
 
-- `python tools\dl2d.py [--port=8765] [--no-tray] [--max-parallel=2] [--show] [--quit] [--status]`
+- `python core\dl2d.py [--port=8765] [--no-tray] [--max-parallel=2] [--show] [--quit] [--status]`
   - 无参：前台起本地 HTTP + 托盘；`--no-tray`：只起接口（无桌面/测试）；`--status` 打印 status JSON；`--show` 让已运行实例弹出面板；`--quit` 无活动任务时请求退出（有任务返回 409，不杀下载）。
-- `python tools\dl2setup.py [--startup]`：生成随机 daemon token、`tools\dl2ext\config.js`（`self.DL2_CONFIG = {"api":"http://127.0.0.1:8765","token":"..."}`）和扩展图标；`--startup` 写当前用户 Startup 快捷方式到 `pythonw tools\dl2d.py`。
-- `python tools\dl2ui.py`：确保 daemon 在跑后用 Edge `--app` 打开本地管理台；`tools\下载面板.cmd` 是同等双击入口。
-- `tools\dl2tray.py` 由 `dl2d --no-tray` 以外的模式启动，不单独作为公共 CLI。
+- `python core\dl2setup.py [--startup]`：生成随机 daemon token、`ui\dl2ext\config.js`（`self.DL2_CONFIG = {"api":"http://127.0.0.1:8765","token":"..."}`）和扩展图标；`--startup` 写当前用户 Startup 快捷方式到 `pythonw core\dl2d.py`。
+- `python ui\dl2ui.py`：确保 daemon 在跑后用 Edge `--app` 打开本地管理台；`ui\下载面板.cmd` 是同等双击入口。
+- `ui\dl2tray.py` 由 `dl2d --no-tray` 以外的模式启动，不单独作为公共 CLI。
 
 ## 2. 本地 HTTP API（dl2d）
 
 - Base：`http://127.0.0.1:<port>`，默认 `8765`；只绑定 loopback。
-- 鉴权：除 `/api/health` 和静态 UI 外，所有 `/api/*` 要请求头 `X-DL2-Token: <token>`（`hmac.compare_digest` 比较）。Token 在 `tools\tmp\dl2d\token.txt` 首次启动自动生成；`DL2D_TOKEN` 环境变量可供 `dl2send` 使用。
+- 鉴权：除 `/api/health` 和静态 UI 外，所有 `/api/*` 要请求头 `X-DL2-Token: <token>`（`hmac.compare_digest` 比较）。Token 在 `core\tmp\dl2d\token.txt` 首次启动自动生成；`DL2D_TOKEN` 环境变量可供 `dl2send` 使用。
 - 请求/响应 JSON、UTF-8；最大请求体 512KB；`OPTIONS` 返回 204。响应含 `Access-Control-Allow-Origin: *`，但敏感接口仍需 token；不要把它暴露到公网/路由器端口转发。
 - 错误体：`{"ok": false, "error": "..."}`；`/api/download`/`/api/video` 重复 URL 返回 `409 {"ok":false,"code":"duplicate","task":{...}}`。
 
@@ -109,7 +109,7 @@ python tools\dl2.py <url> [outdir] [filename] [options]
 | POST | `/api/reveal` | 是 | `{"id":"<task id>"}` | `200 {"ok":true}` 在资源管理器定位文件/目录 |
 | POST | `/api/open-file` | 是 | `{"id":"<task id>"}` | `200 {"ok":true}` 打开产物；不存在返回404 |
 | POST | `/api/shutdown` | 是 | `{}` | 无活动任务时 `200 {"ok":true}`；有 queued/running 返回 `409` |
-| GET | `/` `/ui` `/ui/` | 否 | — | 管理台 index.html（从 `tools\dl2ui` 读） |
+| GET | `/` `/ui` `/ui/` | 否 | — | 管理台 index.html（从 `ui\dl2ui` 读） |
 | GET | `/ui/config.js` | 否（同源） | — | `window.DL2_TOKEN = "...";`（运行时注入，不落仓库） |
 | GET | `/assets/*` `/favicon.svg` | 否 | — | 静态资源（路径穿越防护用 `.resolve()+relative_to`） |
 
@@ -140,31 +140,31 @@ python tools\dl2.py <url> [outdir] [filename] [options]
 - `state`：`queued | running | paused | failed | done | canceled | duplicate`。
 - `eta` = 剩余 MB / 当前 speed（秒），未知为 null。
 - `browser_connected`：最近 90 秒内有扩展以 `X-DL2-Client: dl2-extension` 访问 `/api/status`。
-- 默认同时最多 2 个任务（`--max-parallel`）；队列/暂停/失败任务持久化在 `tools\tmp\dl2d\tasks.json`，重启恢复；失败/取消的过期任务留 10 分钟自动清理（`FAILED_TTL=600s`）。
+- 默认同时最多 2 个任务（`--max-parallel`）；队列/暂停/失败任务持久化在 `core\tmp\dl2d\tasks.json`，重启恢复；失败/取消的过期任务留 10 分钟自动清理（`FAILED_TTL=600s`）。
 
 ## 3. 文件/运行时契约
 
 ```text
-tools\tmp\dl2d\token.txt      daemon 随机 token（首次生成，权限本机）
-tools\tmp\dl2d\tasks.json     任务队列账本（原子写）
-tools\tmp\dl2d\daemon.log     daemon 日志
-tools\tmp\dl2d\headers\<id>.json  本任务临时请求头（完成后删）
-tools\tmp\dl2d\video\<id>\   视频暂存目录（暂停/重试保留）
-tools\tmp\dl2-status\<pid>.json   每个引擎进程实时状态（见1.3）
-tools\dl2ext\config.js        扩展配置：{api, token}（生成，本机，忽略提交）
-tools\downloads?              不固定：传给 --dir 或默认用户 Downloads
+core\tmp\dl2d\token.txt      daemon 随机 token（首次生成，权限本机）
+core\tmp\dl2d\tasks.json     任务队列账本（原子写）
+core\tmp\dl2d\daemon.log     daemon 日志
+core\tmp\dl2d\headers\<id>.json  本任务临时请求头（完成后删）
+core\tmp\dl2d\video\<id>\   视频暂存目录（暂停/重试保留）
+core\tmp\dl2-status\<pid>.json   每个引擎进程实时状态（见1.3）
+ui\dl2ext\config.js        扩展配置：{api, token}（生成，本机，忽略提交）
+输出目录                      不固定：传给 --dir / 位置参数，或默认用户 Downloads
 ```
 
-引擎下载记录写在 `tools\下载记录.jsonl`（每行一条 JSON：ts/ok/url/path/bytes/seconds/mbps/sources/sha256）；属于本地运行数据，不提交，字段后续可能增加。
+引擎下载记录写在 `core\下载记录.jsonl`（每行一条 JSON：ts/ok/url/path/bytes/seconds/mbps/sources/sha256）；属于本地运行数据，不提交，字段后续可能增加。
 
 ## 4. 扩展/托盘接口
 
-- **Edge 扩展**（MV3，`tools\dl2ext\manifest.json`）：`chrome.downloads.onCreated` 接管默认下载（先取消原生项、HEAD 取 Content-Disposition，把 url + Cookie/Referer/UA/engine_args POST `/api/download`）；popup 轮询 `/api/status` 并调 `/api/action`、`/api/show`；工具栏菜单「用 dl2 下载此链接」；`webRequest` 被动嗅探视频请求 → `POST /api/video`。扩展配置是全局 `self.DL2_CONFIG = {api, token}`，由 `dl2setup.py` 写 `config.js`（不要提交）。在 `edge://extensions` 以「加载解压缩的扩展」安装，固定到工具栏。
+- **Edge 扩展**（MV3，`ui\dl2ext\manifest.json`）：`chrome.downloads.onCreated` 接管默认下载（先取消原生项、HEAD 取 Content-Disposition，把 url + Cookie/Referer/UA/engine_args POST `/api/download`）；popup 轮询 `/api/status` 并调 `/api/action`、`/api/show`；工具栏菜单「用 dl2 下载此链接」；`webRequest` 被动嗅探视频请求 → `POST /api/video`。扩展配置是全局 `self.DL2_CONFIG = {api, token}`，由 `dl2setup.py` 写 `config.js`（不要提交）。在 `edge://extensions` 以「加载解压缩的扩展」安装，固定到工具栏。
 - **托盘**：`dl2tray.py` 的 `run_tray(manager, token, port)`；图标状态包括 idle/running/queued/paused/failed/done；左键点击按 `manager` 快照画 Tk 浮窗（不随下载自动弹），右键菜单打开管理台/退出。`dl2tray_render.py:render_tray_image(task, ...)` 是纯 Pillow 离屏渲染（测试入口 `tests/test_tray_apple.py`）。
 - **管理台**：由 dl2d 同端口 `/` 提供；API 同第2节；改前端需要源码/构建工具，本仓库只收录构建后的静态资源。`dl2ui.py` 仅负责起 daemon/打开应用窗。
 
 ## 5. 版本兼容规则
 
-- `tools/dl2.py` 的 `__version__` 与根 `VERSION` 同步；Git tag `v1.0.0` 等。
+- `core/dl2.py` 的 `__version__` 与根 `VERSION` 同步；Git tag `v1.0.0` 等。
 - 新功能升 minor、修复升 patch、不兼容改动升 major（见 [ARCHITECTURE.md](ARCHITECTURE.md#版本号约定)）。
 - 对外接口在这三处：CLI 参数、`dl2d` HTTP API/任务字段、运行时状态文件字段。改它们的含义/删字段必须升 major 并在 `CHANGELOG.md` 标注；只加可选字段/参数可升 minor。

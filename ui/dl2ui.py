@@ -36,7 +36,8 @@ if __name__ == "__main__":
         pyw = Path(sys.executable).with_name("pythonw.exe")
         exe = str(pyw if pyw.exists() else sys.executable)
         flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        subprocess.Popen([exe, str(HERE / "dl2d.py")], cwd=str(HERE), creationflags=flags)
+        core = HERE.parent / "core"
+        subprocess.Popen([exe, str(core / "dl2d.py")], cwd=str(core), creationflags=flags)
         for _ in range(30):
             time.sleep(0.2)
             if _healthy():

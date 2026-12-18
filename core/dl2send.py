@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-r"""dl2send.py -- tools\dl2.cmd 的默认入口：把下载交给 dl2d 队列，等它完成。
+r"""dl2send.py -- core\dl2.cmd 的默认入口：把下载交给 dl2d 队列，等它完成。
 
 支持工具常用的 dl2 参数（连接数、段大小、校验、镜像、续传、Cookie、视频格式）。
 助手没运行时退回直接调用 dl2.py；--probe / --list / 未适配的参数也走直连。

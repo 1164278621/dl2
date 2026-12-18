@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 r"""dl2d.py -- dl2 的后台下载助手：本地队列 + 浏览器桥 + 托盘进度。
 
-只监听 127.0.0.1，默认端口 8765；下载还是交给 tools\dl2.py 子进程。
-运行：tools\dl2助手.cmd（无黑框）；测试可加 --no-tray。
+只监听 127.0.0.1，默认端口 8765；下载还是交给同目录的 dl2.py 子进程。
+运行：core\dl2助手.cmd（无黑框）；测试可加 --no-tray。
 """
 import argparse
 import ctypes
@@ -23,11 +23,12 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
 RUNTIME = HERE / "tmp" / "dl2d"
 TOKEN_FILE = RUNTIME / "token.txt"
 LOG_FILE = RUNTIME / "daemon.log"
 STATUS_DIR = HERE / "tmp" / "dl2-status"
-UI_DIR = HERE / "dl2ui"
+UI_DIR = ROOT / "ui" / "dl2ui"
 DEFAULT_PORT = 8765
 DEFAULT_DIR = str(Path.home() / "Downloads")
 MAX_PARALLEL = 2
@@ -38,6 +39,9 @@ FILE_ENGINE_ARGS = frozenset({"conns", "max-conns", "seg", "stall", "retries", "
 VIDEO_ENGINE_ARGS = frozenset({"fmt", "audio", "playlist"})
 
 sys.path.insert(0, str(HERE))
+UI_HOME = ROOT / "ui"
+if UI_HOME.is_dir():
+    sys.path.insert(0, str(UI_HOME))
 for _lib in (HERE / "pylibs2", HERE / "pylibs"):
     if _lib.is_dir():
         sys.path.insert(0, str(_lib))

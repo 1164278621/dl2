@@ -1,8 +1,8 @@
-# 测试记录（v1.0.1：沿用 v1.0.0 的完整测试；本版只删无引用旧模块）
+# 测试记录（v1.1.0：目录拆成 core/ 与 ui/ 后重跑全部 7 个文件）
 
 测试日期：2026-12-18（Asia/Shanghai）  
 环境：Windows / Python 3（本机 Python 解释器）  
-测试位置：**独立仓库 `发布\dl2\tests\`**（路径已改成仓库相对，不依赖原工作区）
+测试位置：**独立仓库 `发布\dl2\tests\`**（现在 `core/`、`ui/` 分目录，测试路径也是仓库相对）
 
 ## 本次在独立仓库实际跑的（全部通过）
 
@@ -28,7 +28,7 @@ python tests\test_dl2_queue_cli.py
 python tests\test_tray_apple.py
 ```
 
-上面的结果来自实际逐条运行，日志在 `tests\_out\logs\`（被 `.gitignore` 排除）。本次测试后原工作区 `test_dl2d.py` 的旧断言（同 URL 第二个任务自动改名）确实失败；原因是 `dl2d` 已改成同 URL 活跃时抛 `DuplicateTask`/API 409，独立仓库测试已改成断言 409 duplicate。
+上面的结果来自 v1.0.0/v1.0.1 时的实际逐条运行，日志在 `tests\_out\logs\`（被 `.gitignore` 排除）。拆成 `core/` 与 `ui/` 后（v1.1.0）改了路径引用，**同一组 7 个测试文件又全部重跑通过**。原工作区 `test_dl2d.py` 的旧断言（同 URL 第二个任务自动改名）此前失败；原因是 `dl2d` 已改成同 URL 活跃时抛 `DuplicateTask`/API 409，独立仓库测试已改成断言 409 duplicate。
 
 ## 本次没有重跑的（历史验证/需要额外环境，不计入上表）
 

@@ -3,7 +3,7 @@
 r"""dl2.py -- 多连接分段高速下载器（IDM 思路，纯 Python，只用标准库）。
 
 用法：
-  tools\dl2.cmd <url> [输出目录] [文件名]   ← 默认进 dl2d 队列，右下角托盘可见
+  core\dl2.cmd <url> [输出目录] [文件名]   ← 默认进 dl2d 队列，右下角托盘可见
   python dl2.py <url> [--conns=8] [--max-conns=16] [--seg=2] [--stall=20] [--retries=3] [--sha256=...]   ← 直接跑引擎，不进队列
   --conns 是起始连接数（默认 8），--max-conns 是自动升档上限（默认 16，最多 32）
   [--header="Cookie: ..." --headers-file=path]   浏览器接管时由 dl2d 传登录态
@@ -34,7 +34,7 @@ import urllib.request
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 CUSTOM_HEADERS = {}
 CTX = ssl.create_default_context()
 CHUNK = 256 * 1024

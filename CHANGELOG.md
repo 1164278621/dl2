@@ -2,6 +2,22 @@
 
 版本规则见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#版本号约定)：新功能升 minor，修复升 patch，不兼容改动升 major；Git tag 用 `v<版本>`，与 GitHub Release 同名。每次更新写清日期、改动、接口影响、测试结果。
 
+## v1.1.0 — 2026-12-18
+
+### 改动
+- 独立仓库目录重排：核心（`core/`）和 UI（`ui/`）分开。
+  - `core/`：`dl2.py` 引擎、`dl2d.py` daemon、`dl2send.py`、`dl2.cmd`、`dl2助手.cmd`、`dl2setup.py`；运行数据在 `core/tmp/`。
+  - `ui/`：`dl2tray.py`、`dl2tray_render.py`、`dl2round.py`、`dl2ui.py`、`dl2ui/` 管理台、`dl2ext/` Edge 扩展、`下载面板.cmd`。
+- 路径引用适配：`dl2d.py` 从 `ui/` 加载托盘/圆角辅助并从 `ui/dl2ui` 提供管理台；`dl2ui.py` 启动 `core/dl2d.py`；`dl2setup.py` 写 `ui/dl2ext/config.js`；测试导入 `core/`、托盘测试加 `ui/`。
+- README、`docs/INTERFACES.md`、`docs/ARCHITECTURE.md` 的路径同步更新。
+
+### 接口影响
+- 命令行/HTTP API/状态 JSON 字段和行为不变；仓库内路径改变：`tools/dl2.py` → `core/dl2.py`、`tools/dl2.cmd` → `core/dl2.cmd`、`tools/dl2ext` → `ui/dl2ext`、`tools/dl2ui` → `ui/dl2ui`。
+- 运行时状态/token/账本从 `tools/tmp` 改为 `core/tmp`；升级时旧 `tools/tmp` 不会自动搬，新目录会重新生成 token 和任务账本（下载记录 `core/下载记录.jsonl` 也从新开始）。
+
+### 测试
+- 拆目录后重跑全部 7 个测试文件：`test_dl2.py` 8 PASS、`test_dl2_adaptive.py` 5 PASS、`test_dl2d.py` 3 PASS、`test_dl2d_controls.py` 3 PASS、`test_dl2d_expire.py` 1 PASS、`test_dl2_queue_cli.py` 1 PASS、`test_tray_apple.py` PASS。
+
 ## v1.0.1 — 2026-12-18
 
 ### 改动

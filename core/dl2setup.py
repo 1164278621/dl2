@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
 for _lib in (HERE / "pylibs2", HERE / "pylibs"):
     if _lib.is_dir():
         sys.path.insert(0, str(_lib))
@@ -54,7 +55,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--startup", action="store_true", help="写开机启动快捷方式")
     a = ap.parse_args()
-    ext = HERE / "dl2ext"
+    ext = ROOT / "ui" / "dl2ext"
     token = load_or_create_token()
     cfg = {"api": f"http://127.0.0.1:{DEFAULT_PORT}", "token": token}
     (ext / "config.js").write_text("self.DL2_CONFIG = " + json.dumps(cfg) + ";\n", encoding="utf-8")

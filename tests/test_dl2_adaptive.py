@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DL2 = ROOT / "tools" / "dl2.py"
+DL2 = ROOT / "core" / "dl2.py"
 
 MODE = "per_conn"
 DATA = b""

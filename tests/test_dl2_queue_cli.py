@@ -1,4 +1,4 @@
-r"""dl2send 队列入口回归：tools\dl2.cmd 的 argv 进 dl2d、托盘可见、带校验和 Cookie 落盘。"""
+r"""dl2send 队列入口回归：core\dl2.cmd 的 argv 进 dl2d、托盘可见、带校验和 Cookie 落盘。"""
 import contextlib
 import hashlib
 import io
@@ -12,7 +12,7 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "core"))
 import dl2d  # noqa: E402
 import dl2send  # noqa: E402
 
@@ -98,7 +98,7 @@ def main():
             assert "sid=test" not in state_path.read_text(encoding="utf-8")
             assert SEEN and SEEN[0].get("Cookie") == "sid=test"
             assert "已入队" in buf.getvalue() and '"via": "dl2d"' in buf.getvalue()
-            print("PASS tools/dl2.cmd argv -> dl2d queue -> tray snapshot -> done with sha256 + Cookie")
+            print("PASS core/dl2.cmd argv -> dl2d queue -> tray snapshot -> done with sha256 + Cookie")
         finally:
             GATE.set()
             th.join(5)

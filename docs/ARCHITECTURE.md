@@ -1,6 +1,6 @@
 # dl2 设计与想法
 
-版本：v1.0.1（2026-12-18）
+版本：v1.1.0（2026-12-18）
 
 ## 一句话
 
@@ -8,28 +8,30 @@
 
 ## 分层
 
+仓库按目录分成两半：**`core/`** 是引擎 + daemon + CLI，不依赖 UI 也能下载；**`ui/`** 是管理台、Edge 扩展和托盘，只通过本地 API/启动 daemon 与核心配合。`tests/`、`docs/` 留在根目录。
+
 ```text
 浏览器(Edge MV3 dl2ext) ─┐
-命令行(tools\dl2.cmd → dl2send.py) ─┼─ HTTP 127.0.0.1:8765 (X-DL2-Token)
-管理台(tools\dl2ui，GET /) ─────────┘            │
+命令行(core\dl2.cmd → dl2send.py) ─┼─ HTTP 127.0.0.1:8765 (X-DL2-Token)
+管理台(ui\dl2ui，GET /) ─────────┘            │
                                                ▼
                                          dl2d.py 队列
-                              内存队列 + tools\tmp\dl2d\tasks.json
+                              内存队列 + core\tmp\dl2d\tasks.json
                               最多 2 个任务并行；每个任务启动一个 dl2.py 子进程
                                                │
                                                ▼
                                           dl2.py 引擎
        probe → 分块/续传 → 多连接队列 → 校验 → 原子改名 → 下载记录
                                                │
-                        status JSON(tools\tmp\dl2-status/<pid>.json) + stdout 日志
+                        status JSON(core\tmp\dl2-status/<pid>.json) + stdout 日志
                                                │
                                   dl2tray.py（pystray + Tk） / Edge 弹窗轮询 /api/status
 ```
 
-- 引擎不依赖守护进程；直接 `python tools\dl2.py` 也能下。`dl2send.py`/`dl2.cmd` 优先入队，助手不在/选项未接队列时直接调引擎兜底。
-- `dl2d` 只监听 `127.0.0.1`。令牌存在 `tools\tmp\dl2d\token.txt`（首次自动生成随机值），写 API 必须带 `X-DL2-Token`。管理台由 daemon 注入 `window.DL2_TOKEN = ...` 的 `/ui/config.js`，不把令牌写进仓库。
+- 引擎不依赖守护进程；直接 `python core\dl2.py` 也能下。`dl2send.py`/`dl2.cmd` 优先入队，助手不在/选项未接队列时直接调引擎兜底。
+- `dl2d` 只监听 `127.0.0.1`。令牌存在 `core\tmp\dl2d\token.txt`（首次自动生成随机值），写 API 必须带 `X-DL2-Token`。管理台由 daemon 注入 `window.DL2_TOKEN = ...` 的 `/ui/config.js`，不把令牌写进仓库。
 - `dl2ext` 的 `config.js` 也是本机随机 token，`.gitignore` 排除；`dl2setup.py` 生成。
-- 暂存、令牌、任务账本都在被忽略的 `tools\tmp\` 下；`tools\dl2ui` 只有静态产物，运行时不需要 Node。
+- 暂存、令牌、任务账本都在被忽略的 `core\tmp\` 下；`ui\dl2ui` 只有静态产物，运行时不需要 Node。
 
 ## 调度：读了三家之后的取舍
 
@@ -83,7 +85,7 @@
 
 ## 版本号约定
 
-- `VERSION` 文件与 `tools/dl2.py` 的 `__version__` 保持同一个值；Git tag 为 `v<版本>`（例如 `v1.0.0`），GitHub Release 标题与 tag 同名。
+- `VERSION` 文件与 `core/dl2.py` 的 `__version__` 保持同一个值；Git tag 为 `v<版本>`（例如 `v1.0.0`），GitHub Release 标题与 tag 同名。
 - 新功能/新接口 → 升 minor（1.0.0 → 1.1.0）；修复/小改 → 升 patch（1.0.0 → 1.0.1）；不兼容改动 → major（1.0.0 → 2.0.0）。每次更新在 `CHANGELOG.md` 写日期、变动、接口影响、测试结果。从 1.0.0 开始，不再用无编号的“第几批”当版本。
 
 ## 没做/风险

@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "core"))
+sys.path.insert(0, str(ROOT / "ui"))
 from dl2tray import KEY_RGB  # noqa: E402
 from dl2tray_render import COLORS, render_tray_image  # noqa: E402
 

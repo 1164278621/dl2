@@ -12,7 +12,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[1]
-DL2 = ROOT / "tools" / "dl2.py"
+DL2 = ROOT / "core" / "dl2.py"
 FILES = {"ignore.bin": b"x" * (2 * 1024 * 1024),
          "ranged.bin": bytes(range(256)) * 8192,
          "auth.bin": bytes(range(256)) * 4096,
