@@ -2,7 +2,7 @@
 
 一个面向 Windows 的日常下载器：多连接分段 HTTP(S) 下载引擎 + 本地队列守护进程 + Edge 接管扩展 + 右下角托盘面板 + 本地下载管理台。
 
-- 版本：**v1.0.0**（2026-12-18 从 [dsh-tools](https://github.com/1164278621/dsh-tools) 独立出来）
+- 版本：**v1.0.1**（2026-12-18 从 [dsh-tools](https://github.com/1164278621/dsh-tools) 独立出来）
 - 更新规则：每次合并一个编号版本；新功能升 minor，修复/小改升 patch，破坏性改动升 major。见 [CHANGELOG.md](CHANGELOG.md)。
 - 平台：Windows 10/11 为主；`tools/dl2.py` 核心引擎只依赖 Python 3 标准库。
 
@@ -19,7 +19,7 @@
 - Range 分段、断点续传、自动找同目录校验和、SHA-256 校验、假死止损、多源拼接、GitHub 镜像自动选择。
 - 通过 `tools/dl2.cmd` 入队，右下角托盘显示任务/真实分段进度/每条连接的位置线；可暂停、继续、取消、失败重试、保留/删除重复文件、打开文件/目录。
 - Edge Manifest V3 扩展：接管浏览器默认下载，带 Cookie/Referer/UA 交给本地下载器；工具栏弹窗看任务；被动视频嗅探（HLS/DASH/直链视频）交给 `yt-dlp`+`ffmpeg`。
-- 本地下载管理台（`tools/dl2ui`，Vue/Naive UI 的静态构建产物），由 `dl2d` 同端口 `/` 提供；还保留旧版 Tk 面板和 `dl2web.py` 实验入口。
+- 本地下载管理台（`tools/dl2ui`，Vue/Naive UI 的静态构建产物），由 `dl2d` 同端口 `/` 提供。
 
 ## 快速开始
 
@@ -63,9 +63,7 @@ tools/
   dl2ui.py            启动/聚焦管理台
   dl2ui/              管理台静态构建产物
   dl2ext/             Edge MV3 扩展
-  dl2q.py             批量清单队列（直接调引擎）
   dl2round.py         浮动弹窗圆角辅助
-  dl2gui.py / dl2web.py  早期面板/实验入口
 tests/                本地回归测试（Python 3）
 docs/                 接口、设计、测试记录
 ```

@@ -1,4 +1,4 @@
-# dl2 接口说明（v1.0.0）
+# dl2 接口说明（v1.0.1）
 
 本文件写清楚本项目对外暴露的入口、参数、HTTP API、状态文件和扩展接口，方便脚本调用和后续版本兼容。代码里若与本文冲突，以 `tools/dl2.py` / `tools/dl2d.py` 为准并升级版本号修正本文。
 
@@ -88,7 +88,6 @@ python tools\dl2.py <url> [outdir] [filename] [options]
   - 无参：前台起本地 HTTP + 托盘；`--no-tray`：只起接口（无桌面/测试）；`--status` 打印 status JSON；`--show` 让已运行实例弹出面板；`--quit` 无活动任务时请求退出（有任务返回 409，不杀下载）。
 - `python tools\dl2setup.py [--startup]`：生成随机 daemon token、`tools\dl2ext\config.js`（`self.DL2_CONFIG = {"api":"http://127.0.0.1:8765","token":"..."}`）和扩展图标；`--startup` 写当前用户 Startup 快捷方式到 `pythonw tools\dl2d.py`。
 - `python tools\dl2ui.py`：确保 daemon 在跑后用 Edge `--app` 打开本地管理台；`tools\下载面板.cmd` 是同等双击入口。
-- `python tools\dl2q.py <清单.txt> [--parallel=N] [--dir=...]`：批量队列，直接循环调引擎；清单每行 `url | 目录 | 文件名`（目录/文件名可省）。不是 daemon 的队列。
 - `tools\dl2tray.py` 由 `dl2d --no-tray` 以外的模式启动，不单独作为公共 CLI。
 
 ## 2. 本地 HTTP API（dl2d）
