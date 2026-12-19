@@ -71,7 +71,7 @@
 
 `dl2d.Manager` 线程维护 `self.tasks`、`self.order`、`self.queue` 和 `self.procs`；`tasks.json` 原子写盘，重启恢复上一次 running 的排队、保留 paused/failed 供恢复。默认 `MAX_PARALLEL=2`。
 
-任务状态：`queued` → `running` → `done`；也可 `paused`（保留 `.part/.dl2state`，可 `resume`）、`failed`（可 `resume` 重试）、`canceled`（清半成品/状态）；下完发现内容与已有文件重复时标 `duplicate`，由 `keep`（保留）或 `cancel`（删除新副本）确认。终态 failed/canceled 有过期清理（默认 10 分钟），下载中的不会清。
+任务状态：`queued` → `running` → `done`；也可 `paused`（保留 `.part/.dl2state`，可 `resume`）、`failed`（可 `resume` 重试）、`canceled`（清半成品/状态）；下完发现内容与已有文件重复时标 `duplicate`，由 `keep`（保留）或 `cancel`（删除新副本）确认。终态 failed/canceled 过期清理（默认 10 分钟）会清记录和半成品；`done` 也保留 10 分钟（`DONE_TTL=600s`），过期只清面板记录/临时头信息，不删下载好的文件。启动加载和调度循环都会检查；queued/running/paused/duplicate 不会自动清。
 
 `/api/status` 返回的每条任务含 `id, kind, url, name, dir, dest, state, total, done, speed, conns, conns_total, sources, ranges, done_ranges, exit_code, error, files, sha256, duplicate_of, warning, pct, exists, eta`。`ranges` 是各活跃连接的 `[pos, end]`，`done_ranges` 是已完成/已写盘的字节区间（已合并）；托盘/扩展按它们画真实分段进度和红线。每条连接的速度后端已在 `active` 里采样供调度，但还未加入 `ranges`/任务对外字段（按约定排最后）。
 

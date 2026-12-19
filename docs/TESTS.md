@@ -1,6 +1,6 @@
-# 测试记录（v1.1.1：删除下载管理台后重跑全部 7 个文件）
+# 测试记录（v1.1.2：完成任务记录自动过期后重跑全部 7 个文件）
 
-测试日期：2026-12-18（Asia/Shanghai）  
+测试日期：2026-12-19（Asia/Shanghai），v1.1.2 变更后重跑  
 环境：Windows / Python 3（本机 Python 解释器）  
 测试位置：**独立仓库 `发布\dl2\tests\`**（现在 `core/`、`ui/` 分目录，测试路径也是仓库相对）
 
@@ -12,7 +12,7 @@
 | `tests/test_dl2_adaptive.py` | `_pick_steal_victim` 按 ETA；每连接限速时 2→3→4 升档保留；全站共享限速时加连接不涨退档回 2；首次 429 降到 1 并完成；慢源一段被空闲连接按 ETA 接手 | **5 PASS** |
 | `tests/test_dl2d.py` | 鉴权；参数校验；入队；同 URL 活跃任务重复提交返回 409 duplicate（旧测试期望自动改名，已按现有契约更新）；Cookie/Referer 到 dl2；两文件校验；show；shutdown | **3 PASS** |
 | `tests/test_dl2d_controls.py` | 8MB/8 连接慢源暂停落盘（3,276,800B）；销毁 Manager 重建后恢复 paused 并续传，SHA256 一致，线上只多约 1.8MB；下载中取消清掉 part/state/final | **3 PASS** |
-| `tests/test_dl2d_expire.py` | 旧 failed/canceled 过期；fresh/done/paused/duplicate/其他文件不误删 | **1 PASS** |
+| `tests/test_dl2d_expire.py` | 旧 failed/canceled 过期并清半成品；旧 done 过期只清记录、文件保留；fresh done、paused、duplicate 不动；重载不复活；调度线程自动清过期 done（v1.1.2 更新） | **1 PASS** |
 | `tests/test_dl2_queue_cli.py` | CLI argv → dl2d 队列 running → 托盘快照 → 带 sha256/Cookie → done | **1 PASS** |
 | `tests/test_tray_apple.py` | Apple 风托盘渲染各状态尺寸/命中区/红线；Pillow 输出 | **PASS** |
 
@@ -28,7 +28,7 @@ python tests\test_dl2_queue_cli.py
 python tests\test_tray_apple.py
 ```
 
-上面的结果来自 v1.0.0/v1.0.1 时的实际逐条运行，日志在 `tests\_out\logs\`（被 `.gitignore` 排除）。拆成 `core/` 与 `ui/` 后（v1.1.0）改了路径引用，**同一组 7 个测试文件又全部重跑通过**。原工作区 `test_dl2d.py` 的旧断言（同 URL 第二个任务自动改名）此前失败；原因是 `dl2d` 已改成同 URL 活跃时抛 `DuplicateTask`/API 409，独立仓库测试已改成断言 409 duplicate。
+上面的结果来自 v1.1.0/v1.1.1 时的实际逐条运行，日志在 `tests\_out\logs\`（被 `.gitignore` 排除）。v1.1.2 新增 done 过期后，**同一组 7 个测试文件又全部重跑通过**（结果见上表）。原工作区 `test_dl2d.py` 的旧断言（同 URL 第二个任务自动改名）此前失败；原因是 `dl2d` 已改成同 URL 活跃时抛 `DuplicateTask`/API 409，独立仓库测试已改成断言 409 duplicate。
 
 ## 本次没有重跑的（历史验证/需要额外环境，不计入上表）
 

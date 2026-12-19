@@ -40,7 +40,7 @@ core\dl2.cmd https://example.com/file.zip D:\Downloads
 
 Edge 接管：打开 `edge://extensions` → 打开「开发人员模式」→「加载解压缩的扩展」→ 选 `ui\dl2ext`（先跑过 `dl2setup.py` 生成 `config.js`，该文件含本机随机 token，已被 `.gitignore` 排除）。在扩展菜单里固定「dl2 下载助手」。
 
-托盘只在点击图标时弹出，不会随下载自动弹窗。
+托盘只在点击图标时弹出，不会随下载自动弹窗；已完成的任务记录保留 10 分钟后自动从面板清掉（只清记录，下载好的文件保留）。
 
 视频下载需要自备 `core\bin\yt-dlp.exe` 和 `core\ffmpeg\`（`.gitignore` 已排除二进制，不随仓库分发）：
 ```powershell

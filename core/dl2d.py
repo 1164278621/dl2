@@ -32,6 +32,7 @@ DEFAULT_PORT = 8765
 DEFAULT_DIR = str(Path.home() / "Downloads")
 MAX_PARALLEL = 2
 FAILED_TTL = 10 * 60  # 失败/取消的任务留 10 分钟可重试，过期自动清掉
+DONE_TTL = 10 * 60  # 已完成的任务只在面板留 10 分钟，过期只清记录不删文件
 # CLI 入队时能透传给 dl2 引擎的参数；头信息走 headers 字段，不写进任务账本
 FILE_ENGINE_ARGS = frozenset({"conns", "max-conns", "seg", "stall", "retries", "read", "sha256",
                               "cleanup-days", "no-resume", "no-checksum", "direct", "mirror", "source"})
@@ -196,18 +197,24 @@ class Manager:
             if t is None:
                 self.order.remove(tid)
                 continue
-            if t.get("state") not in ("failed", "canceled"):
+            state = t.get("state")
+            if state in ("failed", "canceled"):
+                ttl, cleanup = FAILED_TTL, True
+            elif state == "done":
+                ttl, cleanup = DONE_TTL, False
+            else:
                 continue
-            if now - (t.get("ended") or t.get("created") or 0) < FAILED_TTL:
+            if now - (t.get("ended") or t.get("created") or 0) < ttl:
                 continue
             self.tasks.pop(tid, None)
             self.order.remove(tid)
-            key = os.path.normcase(t.get("dest") or "")
-            reused = key and any(
-                other is not t and os.path.normcase(other.get("dest") or "") == key
-                and other.get("state") != "canceled" for other in self.tasks.values())
-            if not reused:
-                self._cleanup_files(t)
+            if cleanup:
+                key = os.path.normcase(t.get("dest") or "")
+                reused = key and any(
+                    other is not t and os.path.normcase(other.get("dest") or "") == key
+                    and other.get("state") != "canceled" for other in self.tasks.values())
+                if not reused:
+                    self._cleanup_files(t)
             self._drop_header(t)
             gone.append(tid)
         if gone:

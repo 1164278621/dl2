@@ -2,6 +2,19 @@
 
 版本规则见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#版本号约定)：新功能升 minor，修复升 patch，不兼容改动升 major；Git tag 用 `v<版本>`，与 GitHub Release 同名。每次更新写清日期、改动、接口影响、测试结果。
 
+## v1.1.2 — 2026-12-19
+
+### 改动
+- `dl2d` 已完成的任务记录默认保留 10 分钟后自动清理（`DONE_TTL=600s`）：启动加载和调度线程循环都检查，不靠重启或打开面板。过期只删任务记录/临时头信息，**不删已下载的文件**。
+- 失败/取消的任务仍按 `FAILED_TTL=600s` 清记录并清半成品；暂停、排队、下载中、等待确认的 `duplicate` 任务不自动清。
+- `VERSION` 与 `__version__` = `1.1.2`；本机 `tools\dl2d.py` 同步，运行中的助手已重启。
+
+### 接口影响
+- HTTP API、CLI 参数、状态 JSON 字段不变；`/api/status` 的 `items` 里过期 `done` 记录不再返回，托盘随后自动只剩空闲面板。下载好的文件仍在原处。
+
+### 测试
+- `tests/test_dl2d_expire.py` 更新并 PASS（过期 done 清记录且文件保留；未过期 done、paused、duplicate 保留；failed/canceled 原清理逻辑不变；重载不复活；调度线程自动过期）；其余回归见 `docs/TESTS.md`。
+
 ## v1.1.1 — 2026-12-18
 
 ### 改动

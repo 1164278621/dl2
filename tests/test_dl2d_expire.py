@@ -1,4 +1,4 @@
-"""dl2d 过期清理：失败/取消任务过期后从队列消失，不误删别人的文件。"""
+"""dl2d 过期清理：失败/取消清半成品；完成记录过期只清记录，不删文件。"""
 import os
 from pathlib import Path
 import shutil
@@ -29,6 +29,8 @@ def main():
         mgr = dl2d.Manager(max_parallel=1, state_path=statefile, auto_start=False)
         now = time.time()
         old = now - dl2d.FAILED_TTL - 1
+        old_done = now - dl2d.DONE_TTL - 1
+        fresh_done = now - dl2d.DONE_TTL + 30
 
         def add(t):
             mgr.tasks[t["id"]] = t
@@ -43,7 +45,14 @@ def main():
         add(make_task("old-failed", "failed", old, old_dest, header_file=str(hdr)))
         add(make_task("old-canceled", "canceled", old, str(td / "old-canceled.bin")))
         add(make_task("fresh-failed", "failed", now - 5, str(td / "fresh.bin")))
-        add(make_task("old-done", "done", old, str(td / "done.bin")))
+        old_done_dest = td / "old-done.bin"
+        old_done_dest.write_bytes(b"finished file")
+        done_hdr = td / "done.header.json"
+        done_hdr.write_text("{}", encoding="utf-8")
+        add(make_task("old-done", "done", old_done, str(old_done_dest), header_file=str(done_hdr)))
+        fresh_done_dest = td / "fresh-done.bin"
+        fresh_done_dest.write_bytes(b"still visible")
+        add(make_task("fresh-done", "done", fresh_done, str(fresh_done_dest), total=13, done=13))
         add(make_task("old-paused", "paused", old, str(td / "paused.bin")))
         add(make_task("old-duplicate", "duplicate", old, str(td / "dup.bin")))
 
@@ -60,21 +69,51 @@ def main():
         add(make_task("new-queued", "queued", 0, active))
 
         gone = mgr._expire_locked(now)
-        assert set(gone) == {"old-failed", "old-canceled", "old-reused", "old-active"}, gone
+        assert set(gone) == {"old-failed", "old-canceled", "old-reused", "old-active", "old-done"}, gone
         assert "old-failed" not in mgr.tasks and "old-canceled" not in mgr.tasks
         assert not Path(old_dest + ".part").exists() and not Path(old_dest + ".part.dl2state").exists()
         assert not hdr.exists()
+        assert "old-done" not in mgr.tasks and not done_hdr.exists()
+        assert old_done_dest.read_bytes() == b"finished file", "completed file was deleted"
         assert Path(reused).read_bytes() == b"new file", "new completed file was deleted"
         assert Path(active + ".part").read_bytes() == b"still downloading", "new partial was deleted"
-        for keep in ("fresh-failed", "old-done", "old-paused", "old-duplicate", "new-done", "new-queued"):
+        for keep in ("fresh-failed", "fresh-done", "old-paused", "old-duplicate", "new-done", "new-queued"):
             assert keep in mgr.tasks, keep
 
         mgr._save_locked()
         mgr2 = dl2d.Manager(max_parallel=1, state_path=statefile, auto_start=False)
         assert "old-failed" not in mgr2.tasks and "fresh-failed" in mgr2.tasks
-        gone2 = mgr2._expire_locked(now + dl2d.FAILED_TTL)
-        assert "fresh-failed" in gone2 and "old-paused" not in gone2 and "old-done" not in gone2
-        print("PASS old failed/canceled tasks expire; fresh, done, paused, duplicate and other files stay")
+        assert "old-done" not in mgr2.tasks and "fresh-done" in mgr2.tasks
+        assert "fresh-done" not in mgr2._expire_locked(fresh_done + dl2d.DONE_TTL - 1)
+        gone2 = mgr2._expire_locked(fresh_done + dl2d.DONE_TTL)
+        assert "fresh-done" in gone2
+        assert fresh_done_dest.read_bytes() == b"still visible", "fresh completed file was deleted on expiry"
+        gone3 = mgr2._expire_locked(now + dl2d.FAILED_TTL)
+        assert "fresh-failed" in gone3 and "old-paused" not in gone3 and "old-duplicate" not in gone3
+
+        # 调度线程运行中也会自动清，不靠重启或打开面板
+        auto = dl2d.Manager(max_parallel=1, state_path=td / "auto.json", auto_start=False)
+        auto_dest = td / "auto-done.bin"
+        auto_dest.write_bytes(b"auto")
+        auto.tasks["auto-done"] = make_task(
+            "auto-done", "done", time.time() - dl2d.DONE_TTL - 1, str(auto_dest), total=4, done=4)
+        auto.order.append("auto-done")
+        auto._save_locked()
+        auto.start()
+        try:
+            deadline = time.time() + 3
+            while "auto-done" in auto.tasks and time.time() < deadline:
+                time.sleep(0.05)
+            assert "auto-done" not in auto.tasks, "scheduler did not expire done task"
+            assert auto_dest.read_bytes() == b"auto"
+            reloaded = dl2d.Manager(max_parallel=1, state_path=td / "auto.json", auto_start=False)
+            assert "auto-done" not in reloaded.tasks
+        finally:
+            auto.exit_event.set()
+            with auto.lock:
+                auto.wake.notify_all()
+            auto._scheduler_thread.join(timeout=2)
+        print("PASS done records auto-expire without deleting files; failed/canceled cleanup and reload stay")
     finally:
         shutil.rmtree(td, ignore_errors=True)
 

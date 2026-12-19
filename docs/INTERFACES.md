@@ -136,7 +136,7 @@ python core\dl2.py <url> [outdir] [filename] [options]
 - `state`：`queued | running | paused | failed | done | canceled | duplicate`。
 - `eta` = 剩余 MB / 当前 speed（秒），未知为 null。
 - `browser_connected`：最近 90 秒内有扩展以 `X-DL2-Client: dl2-extension` 访问 `/api/status`。
-- 默认同时最多 2 个任务（`--max-parallel`）；队列/暂停/失败任务持久化在 `core\tmp\dl2d\tasks.json`，重启恢复；失败/取消的过期任务留 10 分钟自动清理（`FAILED_TTL=600s`）。
+- 默认同时最多 2 个任务（`--max-parallel`）；队列/暂停/失败任务持久化在 `core\tmp\dl2d\tasks.json`，重启恢复；失败/取消的过期任务留 10 分钟自动清理（`FAILED_TTL=600s`，连半成品一起清）；已完成记录也留 10 分钟（`DONE_TTL=600s`），过期只清记录/临时头，不删下载好的文件。queued/running/paused/duplicate 不会自动清。
 
 ## 3. 文件/运行时契约
 
